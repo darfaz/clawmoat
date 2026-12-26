@@ -155,7 +155,8 @@ h2{color:var(--accent);margin:2.5rem 0 1rem;font-size:1.5rem}
   <label>How will you promote ClawMoat? (optional)</label>
   <input type="text" id="af_promo" placeholder="Blog, YouTube, Twitter, dev community, etc.">
   <div style="text-align:center;margin-top:1rem">
-    <button type="submit" class="btn">🛡️ Get My Referral Code</button>
+    <button type="submit" class="btn" id="af_submit">🛡️ Get My Referral Code</button>
+    <p id="af_error" role="alert" style="display:none;margin-top:.75rem;color:var(--red)">We couldn't save your signup. Please try again.</p>
   </div>
 </form>
 <div id="af_result" style="display:none;margin-top:1.5rem;padding:1.5rem;background:#0a2a1a;border:2px solid var(--accent);border-radius:8px;text-align:center">
@@ -211,7 +212,12 @@ async function submitAffiliate(e) {
   // Generate referral code from name
   const code = name.toLowerCase().replace(/[^a-z0-9]/g,'').substring(0,8) + Math.random().toString(36).substring(2,6);
   
-  // Store to Supabase
+  const button = document.getElementById('af_submit');
+  const error = document.getElementById('af_error');
+  button.disabled = true;
+  error.style.display = 'none';
+
+  // Store to Supabase. Only show a code once the row is saved.
   try {
     const resp = await fetch('https://bfnoxngfskhzgnqkwuhb.supabase.co/rest/v1/affiliates', {
       method: 'POST',
@@ -222,8 +228,13 @@ async function submitAffiliate(e) {
       },
       body: JSON.stringify({ name, email, payout_method: payout, wallet_address: wallet, promo_plan: promo, ref_code: code, status: 'active' })
     });
-    // Show result regardless (Supabase table may not exist yet, we'll create it)
-  } catch(err) { console.log('Supabase save attempted:', err); }
+    if (!resp.ok) throw new Error('Signup save failed: HTTP ' + resp.status);
+  } catch(err) {
+    console.error(err);
+    error.style.display = 'block';
+    button.disabled = false;
+    return;
+  }
   
   // Show the code
   document.getElementById('affiliateForm').style.display = 'none';
