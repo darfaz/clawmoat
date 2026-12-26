@@ -1,0 +1,27 @@
+name: Supabase keepalive
+
+# One read-only request a day so the free Supabase project behind the
+# affiliate signup form does not sit idle. The key is the public anon key
+# already shipped in docs/affiliates/index.html.
+
+on:
+  schedule:
+    - cron: '17 15 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJmbm94bmdmc2toemducWt3dWhiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzMzNTAyOTUsImV4cCI6MjA4ODkyNjI5NX0.Rsbt7L4GtSFvyt_l0gSP1-S8JWpN_VGQKX11kgge3U8
+    steps:
+      - name: Read the affiliates table once
+        run: |
+          curl --fail-with-body --silent --show-error --max-time 30 --retry 2 \
+            -H "apikey: $SUPABASE_ANON_KEY" \
+            -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
+            --output /dev/null --write-out 'HTTP %{http_code}\n' \
+            'https://bfnoxngfskhzgnqkwuhb.supabase.co/rest/v1/affiliates?select=id&limit=1'
